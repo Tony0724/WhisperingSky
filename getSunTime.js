@@ -6,7 +6,7 @@ function getSunTime(data) {
     const sunData = new Date(sunMilliSeconds);
     let sunHours = sunData.getHours();
     const sunMinutes = sunData.getMinutes();
-    if(sunHours > 12) {
+    if(sunHours >= 12) {
         sunHours = 'P.M. ' + sunHours % 12;
     } else {
         sunHours = 'A.M. ' + sunHours % 12;
