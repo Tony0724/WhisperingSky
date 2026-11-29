@@ -3,8 +3,8 @@ import * as Location from 'expo-location';
 import React, { useCallback, useEffect, useState, useRef } from "react";
 
 import {
-  ActivityIndicator,
   ScrollView,
+  RefreshControl,
   Text,
   Image,
   View,
@@ -26,6 +26,29 @@ import {
   getAirData,
   getForecastData,
 } from './api';
+
+// 일정 시간이 지나면 대기 중인 작업을 시간 초과 처리
+const withTimeout = (promise, timeout, message) => {
+
+  return new Promise((resolve, reject) => {
+
+    const timer = setTimeout(() => {
+      reject(new Error(message));
+    }, timeout);
+
+    Promise.resolve(promise)
+      .then((result) => {
+        clearTimeout(timer);
+        resolve(result);
+      })
+      .catch((error) => {
+        clearTimeout(timer);
+        reject(error);
+      });
+
+  });
+
+};
 
 // 숫자를 소수점 한 자리까지 표시
 const formatNumber = (value, digits = 1) => {
@@ -763,254 +786,237 @@ export default function App() {
   const [forecastError, setForecastError] = useState(null);
 
 
-  // 실제 데이터 로딩 상태
-  const [loading, setLoading] = useState(false);
+ // 실제 데이터 로딩 상태
+const [loading, setLoading] = useState(false);
 
-  // 새로고침 버튼 로딩 상태
-  const [refreshing, setRefreshing] = useState(false);
+// 새로고침 애니메이션 상태
+const [refreshing, setRefreshing] = useState(false);
+
+// 중복 실행 방지
+const loadingRef = useRef(false);
 
   // 사용자가 선택한 패션 스타일
 const [selectedStyle, setSelectedStyle] = useState('casual');
 
-  // 중복 실행 방지
-  const loadingRef = useRef(false);
-
-
+  
   // 날씨 및 대기질 데이터 불러오기
   const loadData = useCallback(async (showRefreshAnimation = false) => {
 
-    // 이미 실행 중이면 중복 실행 방지
-    if (loadingRef.current) return;
+  // 이미 데이터 로딩 중이면 중복 실행 방지
+  if (loadingRef.current) return;
 
-    loadingRef.current = true;
+  loadingRef.current = true;
 
-    // 로딩 시작 시간 기록
-    const loadingStartedAt = Date.now();
+  setLoading(true);
 
-    setLoading(true);
+  // 화면을 당겨 새로고침한 경우에만 표시
+  if (showRefreshAnimation) {
+    setRefreshing(true);
+  }
 
-    // 버튼을 눌러 새로고침한 경우에만 애니메이션 표시
-    if (showRefreshAnimation) {
-      setRefreshing(true);
+  // 기존 오류 초기화
+  setLocationError(null);
+  setWeatherError(null);
+  setAirError(null);
+  setForecastError(null);
+
+  try {
+
+    // 1. 위치 권한 확인
+    let { status } =
+      await Location.getForegroundPermissionsAsync();
+
+    if (status !== 'granted') {
+
+      ({ status } =
+        await Location.requestForegroundPermissionsAsync());
+
     }
 
-    setLocationError(null);
-    setWeatherError(null);
-    setAirError(null);
-    setForecastError(null);
+    if (status !== 'granted') {
 
-    try {
+      setLocationError(
+        '현재 위치를 확인하려면 위치 권한을 허용해 주세요.'
+      );
 
-      // 1. 위치 권한 확인
-      let { status } =
-        await Location.getForegroundPermissionsAsync();
+      return;
+    }
 
-      if (status !== 'granted') {
+// 2. 최근 위치 우선 사용
+let position = await Location.getLastKnownPositionAsync();
 
-        ({ status } =
-          await Location.requestForegroundPermissionsAsync());
+// 최근 위치가 없으면 현재 위치 가져오기
+if (!position) {
+  try {
+    position = await withTimeout(
+      Location.getCurrentPositionAsync({
+        accuracy: Location.Accuracy.Balanced,
+      }),
+      30000,
+      '현재 위치 확인 시간이 초과되었습니다.'
+    );
+  } catch (error) {
+    console.error('현재 위치 확인 실패:', error);
+    throw error;
+  }
+}
 
-      }
+// 위치 정보 확인
+if (
+  !position?.coords ||
+  !Number.isFinite(position.coords.latitude) ||
+  !Number.isFinite(position.coords.longitude)
+) {
+  throw new Error('올바른 위치 정보를 가져오지 못했습니다.');
+}
 
-      if (status !== 'granted') {
-
-        setLocationError(
-          '현재 위치를 확인하려면 위치 권한을 허용해 주세요.'
-        );
-
-        return;
-      }
+const { latitude, longitude } = position.coords;
 
 
-      // 2. 최근 위치 우선 사용
-      let position = await Location.getLastKnownPositionAsync({
-        maxAge: 60 * 1000,
-        requiredAccuracy: 2000,
+    // 3. 지역명 조회
+    Location.reverseGeocodeAsync(
+      { latitude, longitude },
+      { useGoogleMaps: false }
+    )
+      .then((location) => {
+
+        const place = location?.[0];
+
+        if (place?.region && place?.district) {
+
+          setCity(place.region + ' ' + place.district);
+
+        } else if (place?.region && place?.city) {
+
+          setCity(place.region + ' ' + place.city);
+
+        } else {
+
+          setCity(
+            place?.city ||
+            place?.region ||
+            place?.country ||
+            '현재 위치'
+          );
+
+        }
+
+      })
+      .catch((error) => {
+
+        console.warn('지역명 조회 실패:', error);
+
       });
 
 
-      // 최근 위치가 없으면 새 위치 가져오기
-      if (!position) {
+    // 4. 현재 날씨 API 호출
+    const weatherTask = getWeatherData(
+      latitude,
+      longitude
+    )
+      .then((data) => {
 
-        position = await Location.getCurrentPositionAsync({
-          accuracy: Location.Accuracy.Balanced,
-        });
-
-      }
-
-
-      const {
-        latitude,
-        longitude,
-      } = position.coords;
-
-
-      // 3. 지역명 조회는 별도로 실행
-      Location.reverseGeocodeAsync(
-        { latitude, longitude },
-        { useGoogleMaps: false }
-      )
-        .then((location) => {
-
-          const place = location?.[0];
-
-          if (place?.region && place?.district) {
-
-            setCity(place.region + ' ' + place.district);
-
-          } else if (place?.region && place?.city) {
-
-            setCity(place.region + ' ' + place.city);
-
-          } else {
-
-            setCity(
-              place?.city ||
-              place?.region ||
-              place?.country ||
-              '현재 위치'
-            );
-
-          }
-
-        })
-        .catch((error) => {
-
-          console.warn('지역명 조회 실패:', error);
-
-        });
-
-
-      // 4. 현재 날씨 API 호출
-      const weatherTask = getWeatherData(
-        latitude,
-        longitude
-      )
-        .then((data) => {
-
-          if (!data?.main || !data?.weather?.[0]) {
-
-            throw new Error('잘못된 날씨 데이터입니다.');
-
-          }
-
-          setWeatherData(data);
-          setWeatherError(null);
-
-        })
-        .catch((error) => {
-
-          console.error('Weather API Error:', error);
-
-          setWeatherError(
-            '날씨 정보를 불러오지 못했습니다.'
-          );
-
-        });
-
-
-      // 5. 대기질 API 호출
-      const airTask = getAirData(
-        latitude,
-        longitude
-      )
-        .then((data) => {
-
-          if (!data?.list?.[0]?.components) {
-
-            throw new Error('잘못된 대기질 데이터입니다.');
-
-          }
-
-          setAirData(data);
-          setAirError(null);
-
-        })
-        .catch((error) => {
-
-          console.error('Air Pollution API Error:', error);
-
-          setAirError(
-            '대기질 정보를 불러오지 못했습니다.'
-          );
-
-        });
-
-
-      // 6. 5일 예보 API 호출
-      const forecastTask = getForecastData(
-        latitude,
-        longitude
-      )
-        .then((data) => {
-
-          if (!Array.isArray(data?.list)) {
-
-            throw new Error('잘못된 예보 데이터입니다.');
-
-          }
-
-          setForecastData(data);
-          setForecastError(null);
-
-        })
-        .catch((error) => {
-
-          console.error('Forecast API Error:', error);
-
-          setForecastError(
-            '날씨 예보를 불러오지 못했습니다.'
-          );
-
-        });
-
-
-      // 세 가지 API 요청을 병렬로 실행
-      await Promise.all([
-        weatherTask,
-        airTask,
-        forecastTask,
-      ]);
-
-
-    } catch (error) {
-
-      console.error('Location Error:', error);
-
-      setLocationError(
-        '현재 위치를 가져오지 못했습니다. 위치 권한과 GPS 설정을 확인해 주세요.'
-      );
-
-    } finally {
-
-      // 실제 데이터 로딩 상태 해제
-      setLoading(false);
-
-      // 버튼을 눌러 새로고침한 경우에만 최소 3초 유지
-      if (showRefreshAnimation) {
-
-        const elapsedTime = Date.now() - loadingStartedAt;
-
-        const remainingTime = Math.max(
-          0,
-          3000 - elapsedTime
-        );
-
-        if (remainingTime > 0) {
-          await new Promise(resolve =>
-            setTimeout(resolve, remainingTime)
-          );
+        if (!data?.main || !data?.weather?.[0]) {
+          throw new Error('잘못된 날씨 데이터입니다.');
         }
 
-        setRefreshing(false);
-      }
+        setWeatherData(data);
+        setWeatherError(null);
 
-      // 중복 실행 방지 해제
-      loadingRef.current = false;
+      })
+      .catch((error) => {
 
-    }
+        console.error('Weather API Error:', error);
 
-  }, []);
+        setWeatherError(
+          '날씨 정보를 불러오지 못했습니다.'
+        );
+
+      });
+
+
+    // 5. 대기질 API 호출
+    const airTask = getAirData(
+      latitude,
+      longitude
+    )
+      .then((data) => {
+
+        if (!data?.list?.[0]?.components) {
+          throw new Error('잘못된 대기질 데이터입니다.');
+        }
+
+        setAirData(data);
+        setAirError(null);
+
+      })
+      .catch((error) => {
+
+        console.error('Air Pollution API Error:', error);
+
+        setAirError(
+          '대기질 정보를 불러오지 못했습니다.'
+        );
+
+      });
+
+
+    // 6. 5일 예보 API 호출
+    const forecastTask = getForecastData(
+      latitude,
+      longitude
+    )
+      .then((data) => {
+
+        if (!Array.isArray(data?.list)) {
+          throw new Error('잘못된 예보 데이터입니다.');
+        }
+
+        setForecastData(data);
+        setForecastError(null);
+
+      })
+      .catch((error) => {
+
+        console.error('Forecast API Error:', error);
+
+        setForecastError(
+          '날씨 예보를 불러오지 못했습니다.'
+        );
+
+      });
+
+
+    // 세 가지 API 요청을 동시에 실행
+    await Promise.all([
+      weatherTask,
+      airTask,
+      forecastTask,
+    ]);
+
+
+  } catch (error) {
+
+    console.error('Location Error:', error);
+
+    setLocationError(
+      '현재 위치를 가져오지 못했습니다. 위치 권한과 GPS 설정을 확인해 주세요.'
+    );
+
+  } finally {
+
+    // 로딩 상태 즉시 해제
+    setLoading(false);
+
+    // 새로고침 표시 즉시 해제
+    setRefreshing(false);
+
+    // 중복 실행 방지 해제
+    loadingRef.current = false;
+
+  }
+
+}, []);
 
 
   // 앱 실행 시 데이터 불러오기
@@ -1154,9 +1160,18 @@ const styledOutfit = clothingRecommendation
   return (
 
     <ScrollView
-      style={styles.container}
-      contentContainerStyle={styles.contentContainer}
-    >
+    style={styles.container}
+    contentContainerStyle={styles.contentContainer}
+    refreshControl={
+      <RefreshControl
+        refreshing={refreshing}
+        onRefresh={() => loadData(true)}
+        tintColor="#A9D9FF"
+        colors={["#63B8FF"]}
+        progressBackgroundColor="#112E50"
+      />
+    }
+  >
 
       {/* 현재 위치 */}
 
@@ -1167,33 +1182,6 @@ const styledOutfit = clothingRecommendation
       <Text style={styles.CityTextStyle}>
         {city}
       </Text>
-
-
-      {/* 새로고침 버튼 */}
-
-      <Pressable
-        style={styles.refreshButton}
-        onPress={() => loadData(true)}
-        disabled={loading || refreshing}
-        accessibilityRole="button"
-        accessibilityLabel={
-          refreshing
-            ? "새로고침 중"
-            : "날씨 및 대기질 새로고침"
-        }
-      >
-        {refreshing ? (
-          <ActivityIndicator
-            size="large"
-            color="white"
-          />
-        ) : (
-          <Text style={styles.refreshButtonText}>
-            ⟳
-          </Text>
-        )}
-      </Pressable>
-
 
       {/* 위치 오류 */}
 
