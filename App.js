@@ -1,6 +1,6 @@
 
 import * as Location from 'expo-location';
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState, useRef } from "react";
 
 import {
   ActivityIndicator,
@@ -106,14 +106,33 @@ export default function App() {
   const [airError, setAirError] = useState(null);
 
 
-  // 로딩 상태
+  // 실제 데이터 로딩 상태
   const [loading, setLoading] = useState(false);
+
+  // 새로고침 버튼 로딩 상태
+  const [refreshing, setRefreshing] = useState(false);
+
+  // 중복 실행 방지
+  const loadingRef = useRef(false);
 
 
   // 날씨 및 대기질 데이터 불러오기
-  const loadData = useCallback(async () => {
+  const loadData = useCallback(async (showRefreshAnimation = false) => {
+
+    // 이미 실행 중이면 중복 실행 방지
+    if (loadingRef.current) return;
+
+    loadingRef.current = true;
+
+    // 로딩 시작 시간 기록
+    const loadingStartedAt = Date.now();
 
     setLoading(true);
+
+    // 버튼을 눌러 새로고침한 경우에만 애니메이션 표시
+    if (showRefreshAnimation) {
+      setRefreshing(true);
+    }
 
     setLocationError(null);
     setWeatherError(null);
@@ -279,7 +298,30 @@ export default function App() {
 
     } finally {
 
+      // 실제 데이터 로딩 상태 해제
       setLoading(false);
+
+      // 버튼을 눌러 새로고침한 경우에만 최소 3초 유지
+      if (showRefreshAnimation) {
+
+        const elapsedTime = Date.now() - loadingStartedAt;
+
+        const remainingTime = Math.max(
+          0,
+          3000 - elapsedTime
+        );
+
+        if (remainingTime > 0) {
+          await new Promise(resolve =>
+            setTimeout(resolve, remainingTime)
+          );
+        }
+
+        setRefreshing(false);
+      }
+
+      // 중복 실행 방지 해제
+      loadingRef.current = false;
 
     }
 
@@ -342,13 +384,25 @@ export default function App() {
 
       <Pressable
         style={styles.refreshButton}
-        onPress={loadData}
+        onPress={() => loadData(true)}
+        disabled={loading || refreshing}
         accessibilityRole="button"
-        accessibilityLabel="날씨 및 대기질 새로고침"
+        accessibilityLabel={
+          refreshing
+            ? "새로고침 중"
+            : "날씨 및 대기질 새로고침"
+        }
       >
-        <Text style={styles.refreshButtonText}>
-          ⟳
-        </Text>
+        {refreshing ? (
+          <ActivityIndicator
+            size="large"
+            color="white"
+          />
+        ) : (
+          <Text style={styles.refreshButtonText}>
+            ⟳
+          </Text>
+        )}
       </Pressable>
 
 
@@ -792,25 +846,26 @@ const styles = StyleSheet.create({
 
   // 새로고침 버튼
 
- refreshButton: {
-  width: 45,
-  height: 45,
-  borderRadius: 50,
-  backgroundColor: "#3C6094",
-  alignItems: "center",
-  justifyContent: "center",
-  alignSelf: "center",
-  marginTop: 12,
-  elevation: 3,
-},
+  refreshButton: {
+    width: 45,
+    height: 45,
+    borderRadius: 50,
+    backgroundColor: "#3C6094",
+    alignItems: "center",
+    justifyContent: "center",
+    alignSelf: "center",
+    marginTop: 12,
+    elevation: 3,
+  },
 
-refreshButtonText: {
-  color: "white",
-  fontSize: 32,
-  fontWeight: "400",
-  lineHeight: 38,
-  textAlign: "center",
-},
+  refreshButtonText: {
+    color: "white",
+    fontSize: 32,
+    fontWeight: "400",
+    lineHeight: 38,
+    textAlign: "center",
+  },
+
 
   // 현재 날씨
 
