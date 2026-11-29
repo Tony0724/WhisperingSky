@@ -1340,7 +1340,7 @@ const styledOutfit = clothingRecommendation
             <View style={styles.forecastCard}>
 
               <Text style={styles.forecastTitle}>
-                5일 예보
+                요일별 예보
               </Text>
 
               <Text style={styles.forecastSubtitle}>

@@ -1,18 +1,79 @@
 
-# WhisperingSky
+# <span style="color:#7478EE">**WhisperingSky**</span>
 
-**This is the app that <span sytle="color:red;">show weather information to people.</span>**
+**WhisperingSky**는 생활에 도움이 되는 유용하고 자세한 날씨 정보를 제공하는 날씨 앱입니다.
 
-*What is motivation that made this app?*
+---
 
-> Because I wanted to provide people to weather information that is definite and correct.
+## 주요 기능
 
-___
+### 1. 시간별 예보
 
-### This is a picture of the app I've created so far.
+WhisperingSky는 시간에 따른 날씨 상태와 기온, 강수 확률 등을 확인할 수 있는 시간별 날씨 예보를 제공합니다.
 
-![picture of this app.](https://github.com/Tony0724/WhisperingSky/assets/105908241/96b7cb62-4f21-4640-92d0-751a6558ca8c)
+이 기능을 통해 사용자는 하루 동안 날씨가 어떻게 변하는지 미리 확인하고 외출이나 일정을 계획할 수 있습니다.
 
-___
+![시간별 예보](./images/timely-forecast.png)
 
-***Thank you for reading this document!***
+---
+
+### 2. 요일별 예보
+
+WhisperingSky는 앞으로 며칠 동안의 날씨 상태와 강수 확률, 최저 및 최고 기온을 확인할 수 있는 요일별 날씨 예보를 제공합니다.
+
+이 기능을 통해 사용자는 날짜별 날씨 변화를 미리 확인하고 다가올 일정에 대비할 수 있습니다.
+
+![요일별 예보](./images/weekly-forecast.png)
+
+---
+
+### 3. 나만의 코디 추천
+
+사용자는 캐주얼, 스트릿, 미니멀, 스포츠 등 자신이 선호하는 옷 스타일을 선택할 수 있습니다.
+
+선택한 스타일과 날씨 정보를 바탕으로 사용자에게 어울리는 코디를 추천합니다.
+
+![나만의 코디 추천1](./images/outfit-recommendation1.png)
+![나만의 코디 추천2](./images/outfit-recommendation2.png)
+
+---
+
+### 4. 오늘의 옷차림 추천
+
+현재 날씨와 기온을 고려하여 오늘 입기 좋은 옷차림을 추천합니다.
+
+상의와 하의 등 의류별 추천 정보를 제공하여 사용자가 날씨에 적합한 옷을 쉽게 선택할 수 있도록 도와줍니다.
+
+![오늘의 의상 추천](./images/outfit-today-recommendation.png)
+
+---
+
+### 5. 날씨 상세 정보
+
+현재 위치의 기온, 체감 온도, 습도, 풍속 등 다양한 날씨 정보를 자세하게 확인할 수 있습니다.
+
+단순히 현재 날씨만 보여 주는 것이 아니라 여러 기상 정보를 함께 제공하여 현재의 날씨 상태를 더 정확하게 파악할 수 있도록 합니다.
+
+![날씨 상세 정보](./images/forecast-detail.png)
+
+---
+
+### 6. 대기질 정보
+
+현재 위치의 대기질 정보를 제공하여 주변 공기 상태를 확인할 수 있습니다.
+
+대기질 지수와 주요 대기 오염 물질의 농도를 확인할 수 있어 외출이나 야외 활동을 계획할 때 참고할 수 있습니다.
+
+![대기질 정보](./images/air-information.png)
+
+---
+
+## 기능 업데이트
+
+앞으로 더 많은 기능을 추가할 예정입니다.
+
+현재 개발중인 기능: 날씨에 따른 활동별 지수
+
+---
+
+**WhisperingSky를 방문해 주셔서 감사합니다!**
