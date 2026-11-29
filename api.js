@@ -27,7 +27,6 @@ const requestAPI = async (
     throw new Error('올바르지 않은 위치 정보입니다.');
   }
 
-
   // 요청 주소 생성
   const params = [
     `lat=${encodeURIComponent(latitude)}`,
@@ -36,44 +35,32 @@ const requestAPI = async (
     `appid=${encodeURIComponent(API_KEY)}`,
   ].join('&');
 
-
   const url = `${BASE_URL}/${endpoint}?${params}`;
-
 
   // API 요청
   const response = await fetch(url);
-
 
   // JSON 데이터 변환
   let data;
 
   try {
-
     data = await response.json();
-
   } catch (error) {
-
     throw new Error('API 응답을 읽을 수 없습니다.');
-
   }
-
 
   // 요청 오류 확인
   if (!response.ok) {
-
     throw new Error(
       data?.message || `API 요청 실패 (${response.status})`
     );
-
   }
 
-
   return data;
-
 };
 
 
-// 날씨 데이터 가져오기
+// 현재 날씨 데이터 가져오기
 export const getWeatherData = async (
   latitude,
   longitude
@@ -102,6 +89,25 @@ export const getAirData = async (
     'air_pollution',
     latitude,
     longitude
+  );
+
+};
+
+
+// 5일 날씨 예보 데이터 가져오기
+export const getForecastData = async (
+  latitude,
+  longitude
+) => {
+
+  return requestAPI(
+    'forecast',
+    latitude,
+    longitude,
+    [
+      'units=metric',
+      'lang=kr',
+    ]
   );
 
 };

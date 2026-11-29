@@ -6,19 +6,23 @@
     "start": "react-native start",
     "android": "react-native run-android",
     "ios": "react-native run-ios",
-    "web": "expo start --web"
+    "web": "expo start --web",
+    "expo": "expo start"
   },
   "dependencies": {
     "@expo/vector-icons": "^13.0.0",
-    "expo": "~49.0.11",
+    "expo": "~49.0.0",
     "expo-app-loading": "^2.1.1",
     "expo-location": "~16.1.0",
     "expo-splash-screen": "~0.20.5",
     "expo-status-bar": "~1.6.0",
     "react": "18.2.0",
-    "react-native": "0.72.4",
+    "react-native": "0.72.10",
     "react-native-chart-kit": "^6.12.0",
-    "react-native-svg": "^13.14.0"
+    "react-native-svg": "13.9.0",
+    "react-native-web": "~0.19.6",
+    "react-dom": "18.2.0",
+    "@expo/webpack-config": "^19.0.0"
   },
   "devDependencies": {
     "@babel/core": "^7.20.0"
