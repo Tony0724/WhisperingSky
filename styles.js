@@ -62,32 +62,6 @@ const styles = StyleSheet.create({
     letterSpacing: -0.6,
   },
 
-  // Refresh
-  refreshButton: {
-    width: 46,
-    height: 46,
-    borderRadius: 23,
-    backgroundColor: '#17436C',
-    borderWidth: 1,
-    borderColor: 'rgba(151, 207, 255, 0.28)',
-    alignItems: 'center',
-    justifyContent: 'center',
-    alignSelf: 'center',
-    marginTop: 14,
-    shadowColor: '#000000',
-    shadowOffset: { width: 0, height: 5 },
-    shadowOpacity: 0.2,
-    shadowRadius: 9,
-    elevation: 4,
-  },
-  refreshButtonText: {
-    color: COLORS.text,
-    fontSize: 32,
-    fontWeight: '400',
-    lineHeight: 38,
-    textAlign: 'center',
-  },
-
   // Current weather hero
   weatherMainDes: {
     textAlign: 'center',
@@ -270,6 +244,125 @@ const styles = StyleSheet.create({
     color: COLORS.text,
     fontSize: 12,
     fontWeight: '800',
+  },
+
+    // Activity weather indexes
+  activityContainer: {
+    alignItems: 'center',
+    marginTop: 22,
+  },
+  activityCard: {
+    ...CARD,
+  },
+  activityTitle: {
+    color: COLORS.text,
+    fontSize: 18,
+    fontWeight: '800',
+  },
+  activitySubtitle: {
+    color: COLORS.textMuted,
+    fontSize: 11,
+    marginTop: 6,
+    lineHeight: 17,
+  },
+  activityList: {
+    marginTop: 15,
+  },
+  activityItem: {
+    backgroundColor: COLORS.cardLight,
+    borderRadius: 17,
+    padding: 14,
+    marginBottom: 10,
+    borderWidth: 1,
+    borderColor: 'rgba(190, 220, 247, 0.08)',
+  },
+  activityHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  activityIconContainer: {
+    width: 40,
+    height: 40,
+    borderRadius: 13,
+    backgroundColor: COLORS.cardElevated,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  activityName: {
+    color: COLORS.text,
+    fontSize: 14,
+    fontWeight: '800',
+    marginLeft: 10,
+    flex: 1,
+  },
+  activityScore: {
+    fontSize: 23,
+    fontWeight: '800',
+  },
+  activityGrade: {
+    fontSize: 11,
+    color: COLORS.textSecondary,
+    marginTop: 3,
+  },
+  activityProgressBackground: {
+    height: 7,
+    backgroundColor: COLORS.cardElevated,
+    borderRadius: 10,
+    overflow: 'hidden',
+    marginTop: 13,
+  },
+  activityProgressFill: {
+    height: '100%',
+    borderRadius: 10,
+  },
+  activityWarning: {
+    color: '#FFB4A8',
+    fontSize: 11,
+    lineHeight: 17,
+    marginTop: 9,
+  },
+  activityEstimated: {
+    color: COLORS.textMuted,
+    fontSize: 10,
+    marginTop: 8,
+  },
+  activityHourlySection: {
+    marginTop: 20,
+  },
+  activityHourlyTitle: {
+    color: COLORS.text,
+    fontSize: 15,
+    fontWeight: '800',
+    marginBottom: 5,
+  },
+  activityHourlyScroll: {
+    paddingVertical: 10,
+    paddingRight: 3,
+  },
+  activityHourlyItem: {
+    width: 105,
+    backgroundColor: COLORS.cardLight,
+    borderRadius: 16,
+    padding: 11,
+    marginRight: 9,
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: 'rgba(190, 220, 247, 0.08)',
+  },
+  activityHourlyTime: {
+    color: COLORS.textSecondary,
+    fontSize: 11,
+    fontWeight: '700',
+  },
+  activityHourlyScore: {
+    fontSize: 19,
+    fontWeight: '800',
+    marginTop: 9,
+  },
+  activityHourlyGrade: {
+    color: COLORS.textMuted,
+    fontSize: 10,
+    marginTop: 3,
   },
 
   // Weather details

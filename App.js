@@ -27,6 +27,11 @@ import {
   getForecastData,
 } from './api';
 
+import {
+  calculateCurrentActivityIndexes,
+  calculateHourlyActivityIndexes,
+} from './activityIndex';
+
 // 일정 시간이 지나면 대기 중인 작업을 시간 초과 처리
 const withTimeout = (promise, timeout, message) => {
 
@@ -400,7 +405,7 @@ function getTimePeriodForecasts(forecastData) {
 
   const timezoneOffset = forecastData.city?.timezone || 0;
 
-  // 현재 지역의 날짜와 시간 계산
+  // 현재 지역의 날짜와 시간
   const now = new Date(Date.now() + timezoneOffset * 1000);
 
   const todayKey = getDateKey(now);
@@ -409,7 +414,7 @@ function getTimePeriodForecasts(forecastData) {
     new Date(now.getTime() + 24 * 60 * 60 * 1000)
   );
 
-  // 시간대별 예보 구분
+  // 시간대별 구분
   const periods = [
     {
       id: 'morning',
@@ -437,48 +442,43 @@ function getTimePeriodForecasts(forecastData) {
   const results = [];
 
   periods.forEach((period) => {
-    // 해당 시간대에 속하는 예보 찾기
+
+    // 해당 시간대의 미래 예보 검색
     const candidates = forecastData.list.filter((item) => {
+
       const forecastDate = getForecastDate(
         item.dt,
         timezoneOffset
       );
 
-      const forecastHour = forecastDate.getHours();
+      // 지역 시간 기준 시각
+      const forecastHour = forecastDate.getUTCHours();
 
-      const forecastKey = getDateKey(forecastDate);
-
-      // 현재 시간보다 이전인 예보 제외
+      // 현재 시각 이전 예보 제외
       const forecastTime = item.dt * 1000;
 
       if (forecastTime < Date.now()) {
         return false;
       }
 
-      // 오전·오후·저녁 시간대 확인
       return (
-        forecastKey &&
         forecastHour >= period.startHour &&
         forecastHour < period.endHour
       );
+
     });
 
     if (candidates.length === 0) {
       return;
     }
 
-    // 해당 시간대의 대표 예보 선택
-    // 현재 시각과 가장 가까운 예보를 선택
+    // 현재 시각 이후 가장 가까운 예보 선택
     const selected = candidates.reduce((closest, current) => {
-      const closestDiff = Math.abs(
-        closest.dt * 1000 - Date.now()
-      );
 
-      const currentDiff = Math.abs(
-        current.dt * 1000 - Date.now()
-      );
+      return current.dt < closest.dt
+        ? current
+        : closest;
 
-      return currentDiff < closestDiff ? current : closest;
     });
 
     const selectedDate = getForecastDate(
@@ -488,7 +488,6 @@ function getTimePeriodForecasts(forecastData) {
 
     const selectedDateKey = getDateKey(selectedDate);
 
-    // 오늘 / 내일 / 날짜 표시
     const dateLabel = getDateLabel(
       selectedDate,
       todayKey,
@@ -506,6 +505,7 @@ function getTimePeriodForecasts(forecastData) {
       dateLabel,
       dateKey: selectedDateKey,
     });
+
   });
 
   return results;
@@ -797,6 +797,7 @@ const loadingRef = useRef(false);
 
   // 사용자가 선택한 패션 스타일
 const [selectedStyle, setSelectedStyle] = useState('casual');
+const [selectedActivity, setSelectedActivity] = useState('running');
 
   
   // 날씨 및 대기질 데이터 불러오기
@@ -1156,6 +1157,36 @@ const styledOutfit = clothingRecommendation
     )
   : null;
 
+  // 현재 활동별 날씨 지수
+const currentActivityIndexes = calculateCurrentActivityIndexes(
+  weatherData,
+  airData
+);
+
+// 3시간 간격 활동별 날씨 지수
+const hourlyActivityIndexes = calculateHourlyActivityIndexes(
+  forecastData,
+  airData
+);
+
+// 활동별 표시 순서
+const ACTIVITY_LIST = [
+  { id: 'running', name: '달리기', icon: 'run' },
+  { id: 'cycling', name: '자전거', icon: 'bike' },
+  { id: 'outing', name: '나들이', icon: 'walk' },
+  { id: 'hiking', name: '등산', icon: 'hiking' },
+];
+
+// 점수에 따른 표시 색상
+const getActivityScoreColor = (score) => {
+  if (score >= 90) return '#65D6A2';
+  if (score >= 75) return '#A5D878';
+  if (score >= 60) return '#F2CF70';
+  if (score >= 40) return '#F29B68';
+
+  return '#F07878';
+};
+
 
   return (
 
@@ -1331,7 +1362,6 @@ const styledOutfit = clothingRecommendation
             </View>
 
           </View>
-
 
           {/* 날짜별 예보 */}
 
@@ -1769,6 +1799,7 @@ const styledOutfit = clothingRecommendation
 
 )}
 
+
 {/* 의상 추천 */}
 
 {clothingRecommendation ? (
@@ -1971,6 +2002,260 @@ const styledOutfit = clothingRecommendation
   </View>
 
 ) : null}
+
+{/* 활동별 날씨 지수 */}
+
+{weatherData && (
+
+  <View style={styles.activityContainer}>
+
+    <View style={styles.activityCard}>
+
+      <Text style={styles.activityTitle}>
+        활동별 날씨 지수
+      </Text>
+
+      <Text style={styles.activitySubtitle}>
+        현재 날씨를 바탕으로 야외 활동에 적합한 정도를 계산해요.
+      </Text>
+
+      {/* 현재 활동 지수 */}
+
+      <View style={styles.activityList}>
+
+        {ACTIVITY_LIST.map((activity) => {
+
+          const result = currentActivityIndexes?.[activity.id];
+
+          if (!result) return null;
+
+          const scoreColor = getActivityScoreColor(result.score);
+
+          return (
+
+            <View
+              key={activity.id}
+              style={styles.activityItem}
+            >
+
+              <View style={styles.activityHeader}>
+
+                <View style={styles.activityIconContainer}>
+
+                  <MaterialCommunityIcons
+                    name={activity.icon}
+                    size={22}
+                    color="white"
+                  />
+
+                </View>
+
+                <Text style={styles.activityName}>
+                  {activity.name}
+                </Text>
+
+                <View style={{ alignItems: 'flex-end' }}>
+
+                  <Text
+                    style={[
+                      styles.activityScore,
+                      { color: scoreColor },
+                    ]}
+                  >
+                    {result.score}
+                    <Text style={{ fontSize: 12 }}>
+                      /100
+                    </Text>
+                  </Text>
+
+                  <Text style={styles.activityGrade}>
+                    {result.grade}
+                  </Text>
+
+                </View>
+
+              </View>
+
+              {/* 점수 막대 */}
+
+              <View style={styles.activityProgressBackground}>
+
+                <View
+                  style={[
+                    styles.activityProgressFill,
+                    {
+                      width: `${result.score}%`,
+                      backgroundColor: scoreColor,
+                    },
+                  ]}
+                />
+
+              </View>
+
+              {/* 주의 사항 */}
+
+              {result.warnings?.length > 0 && (
+
+                <View>
+
+                  {result.warnings.map((warning, index) => (
+
+                    <Text
+                      key={index}
+                      style={styles.activityWarning}
+                    >
+                      ⚠ {warning}
+                    </Text>
+
+                  ))}
+
+                </View>
+
+              )}
+
+              {/* 일부 데이터가 없을 때 */}
+
+              {result.isEstimated && (
+
+                <Text style={styles.activityEstimated}>
+                  일부 날씨 정보가 없어 나머지 데이터로 계산했어요.
+                </Text>
+
+              )}
+
+            </View>
+
+          );
+
+        })}
+
+      </View>
+
+
+      {/* 3시간 간격 활동 지수 */}
+
+      <View style={styles.activityHourlySection}>
+
+        <Text style={styles.activityHourlyTitle}>
+          시간별 활동 지수
+        </Text>
+
+        <Text style={styles.activitySubtitle}>
+          OpenWeather 예보를 이용한 3시간 간격 예상 지수예요.
+        </Text>
+
+        {/* 활동 선택 */}
+
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.styleSelector}
+        >
+
+          {ACTIVITY_LIST.map((activity) => {
+
+            const selected = selectedActivity === activity.id;
+
+            return (
+
+              <Pressable
+                key={activity.id}
+                onPress={() => setSelectedActivity(activity.id)}
+                style={[
+                  styles.styleOption,
+                  selected && styles.styleOptionSelected,
+                ]}
+              >
+
+                <MaterialCommunityIcons
+                  name={activity.icon}
+                  size={20}
+                  color="white"
+                />
+
+                <Text style={styles.styleOptionText}>
+                  {activity.name}
+                </Text>
+
+                {selected && (
+
+                  <MaterialCommunityIcons
+                    name="check-circle"
+                    size={14}
+                    color="white"
+                  />
+
+                )}
+
+              </Pressable>
+
+            );
+
+          })}
+
+        </ScrollView>
+
+
+        {/* 선택한 활동의 시간별 점수 */}
+
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.activityHourlyScroll}
+        >
+
+          {hourlyActivityIndexes?.map((item, index) => {
+
+            const result = item.indexes?.[selectedActivity];
+
+            if (!result) return null;
+
+            const scoreColor = getActivityScoreColor(result.score);
+
+            return (
+
+              <View
+                key={`${item.timestamp}-${index}`}
+                style={styles.activityHourlyItem}
+              >
+
+                <Text style={styles.activityHourlyTime}>
+                  {item.dateTime?.slice(5, 16) || '--'}
+                </Text>
+
+                <Text
+                  style={[
+                    styles.activityHourlyScore,
+                    { color: scoreColor },
+                  ]}
+                >
+                  {result.score}
+                </Text>
+
+                <Text style={styles.activityHourlyGrade}>
+                  {result.grade}
+                </Text>
+
+              </View>
+
+            );
+
+          })}
+
+        </ScrollView>
+
+        <Text style={styles.activityEstimated}>
+          시간별 대기질 예보는 제공되지 않아 현재 대기질을 참고해 계산해요.
+        </Text>
+
+      </View>
+
+    </View>
+
+  </View>
+
+)}
+
 
 
           {/* 날씨 상세 정보 */}
