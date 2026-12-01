@@ -7,7 +7,82 @@ import {
   getForecastData,
 } from '../api';
 
+import {
+  formatKoreanAddress,
+} from '../utils/locationUtils';
+
 import { withTimeout } from '../utils/weatherUtils';
+
+// 한국어 지역명 조회
+let cachedLocationKey = null;
+let cachedLocationName = null;
+let lastNominatimRequestAt = 0;
+
+async function getKoreanLocationName(latitude, longitude) {
+  // 좌표가 거의 동일하면 이전 결과 재사용
+  const locationKey =
+    `${latitude.toFixed(4)},${longitude.toFixed(4)}`;
+
+  if (
+    cachedLocationKey === locationKey &&
+    cachedLocationName
+  ) {
+    return cachedLocationName;
+  }
+
+  // 공개 서버 요청 간격 준수
+  const elapsed = Date.now() - lastNominatimRequestAt;
+  const waitTime = Math.max(0, 1100 - elapsed);
+
+  if (waitTime > 0) {
+    await new Promise(resolve =>
+      setTimeout(resolve, waitTime)
+    );
+  }
+
+  lastNominatimRequestAt = Date.now();
+
+  const url =
+    `https://nominatim.openstreetmap.org/reverse` +
+    `?format=jsonv2` +
+    `&lat=${latitude}` +
+    `&lon=${longitude}` +
+    `&accept-language=ko` +
+    `&addressdetails=1` +
+    `&zoom=18`;
+
+  const response = await fetch(url, {
+    headers: {
+      'User-Agent': 'WhisperingSky/1.0',
+      'Accept-Language': 'ko',
+    },
+  });
+
+  if (!response.ok) {
+    throw new Error(
+      `지역명 조회 실패: HTTP ${response.status}`
+    );
+  }
+
+  const data = await response.json();
+  const address = data?.address;
+
+  if (!address) {
+    throw new Error('주소 정보를 찾을 수 없습니다.');
+  }
+
+  // 공통 지역명 변환 함수 사용
+  const result = formatKoreanAddress(address);
+
+  if (result === '이름 없는 지역') {
+    throw new Error('지역명을 찾을 수 없습니다.');
+  }
+
+  cachedLocationKey = locationKey;
+  cachedLocationName = result;
+
+  return result;
+}
 
 
 export default function useWeatherData() {
@@ -105,35 +180,14 @@ export default function useWeatherData() {
       const { latitude, longitude } = position.coords;
 
 
-      // 3. 지역명 조회
-      Location.reverseGeocodeAsync(
-        { latitude, longitude },
-        { useGoogleMaps: false }
-      )
-        .then((location) => {
-
-          const place = location?.[0];
-
-          if (place?.region && place?.district) {
-            setCity(place.region + ' ' + place.district);
-
-          } else if (place?.region && place?.city) {
-            setCity(place.region + ' ' + place.city);
-
-          } else {
-            setCity(
-              place?.city ||
-              place?.region ||
-              place?.country ||
-              '현재 위치'
-            );
-          }
-
-        })
-        .catch((error) => {
-          console.warn('지역명 조회 실패:', error);
-        });
-
+      // 3. 한국어 지역명 조회
+getKoreanLocationName(latitude, longitude)
+  .then((locationName) => {
+    setCity(locationName);
+  })
+  .catch((error) => {
+    console.warn('한국어 지역명 조회 실패:', error);
+  });
 
       // 4. 현재 날씨 API 호출
       const weatherTask = getWeatherData(
