@@ -49,6 +49,8 @@ export default function HomeScreen() {
     loading,
     refreshing,
 
+    lastUpdated,
+
     loadData,
   } = useWeatherContext();
 
@@ -69,6 +71,15 @@ export default function HomeScreen() {
     colors.primaryText ||
     colors.primaryStrong ||
     colors.primary;
+
+  // 마지막 업데이트 시간 표시
+  const formattedLastUpdated = lastUpdated
+    ? lastUpdated.toLocaleTimeString('ko-KR', {
+        hour: 'numeric',
+        minute: '2-digit',
+        hour12: true,
+      })
+    : null;
 
   // 테마 선택 항목
   const themeOptions = [
@@ -197,6 +208,34 @@ export default function HomeScreen() {
           <Text style={styles.CityTextStyle}>
             {city}
           </Text>
+
+          {/* 마지막 데이터 업데이트 시간 */}
+          {formattedLastUpdated && (
+            <View
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                justifyContent: 'center',
+                marginTop: 5,
+              }}
+            >
+              <MaterialCommunityIcons
+                name="clock-outline"
+                size={13}
+                color={colors.textMuted}
+              />
+
+              <Text
+                style={{
+                  fontSize: 11,
+                  color: colors.textMuted,
+                  marginLeft: 4,
+                }}
+              >
+                마지막 업데이트: {formattedLastUpdated}
+              </Text>
+            </View>
+          )}
         </View>
 
         {/* 위치 오류 */}

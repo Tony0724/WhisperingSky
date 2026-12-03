@@ -1,3 +1,4 @@
+
 import * as Location from 'expo-location';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
@@ -105,6 +106,9 @@ export default function useWeatherData() {
   const [loading, setLoading] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
 
+  // 마지막 정상 업데이트 시각
+  const [lastUpdated, setLastUpdated] = useState(null);
+
   // 중복 실행 방지
   const loadingRef = useRef(false);
 
@@ -181,13 +185,14 @@ export default function useWeatherData() {
 
 
       // 3. 한국어 지역명 조회
-getKoreanLocationName(latitude, longitude)
-  .then((locationName) => {
-    setCity(locationName);
-  })
-  .catch((error) => {
-    console.warn('한국어 지역명 조회 실패:', error);
-  });
+      getKoreanLocationName(latitude, longitude)
+        .then((locationName) => {
+          setCity(locationName);
+        })
+        .catch((error) => {
+          console.warn('한국어 지역명 조회 실패:', error);
+        });
+
 
       // 4. 현재 날씨 API 호출
       const weatherTask = getWeatherData(
@@ -203,6 +208,8 @@ getKoreanLocationName(latitude, longitude)
           setWeatherData(data);
           setWeatherError(null);
 
+          return true;
+
         })
         .catch((error) => {
 
@@ -211,6 +218,8 @@ getKoreanLocationName(latitude, longitude)
           setWeatherError(
             '날씨 정보를 불러오지 못했습니다.'
           );
+
+          return false;
 
         });
 
@@ -229,6 +238,8 @@ getKoreanLocationName(latitude, longitude)
           setAirData(data);
           setAirError(null);
 
+          return true;
+
         })
         .catch((error) => {
 
@@ -237,6 +248,8 @@ getKoreanLocationName(latitude, longitude)
           setAirError(
             '대기질 정보를 불러오지 못했습니다.'
           );
+
+          return false;
 
         });
 
@@ -255,6 +268,8 @@ getKoreanLocationName(latitude, longitude)
           setForecastData(data);
           setForecastError(null);
 
+          return true;
+
         })
         .catch((error) => {
 
@@ -264,15 +279,22 @@ getKoreanLocationName(latitude, longitude)
             '날씨 예보를 불러오지 못했습니다.'
           );
 
+          return false;
+
         });
 
 
       // 세 가지 API 요청을 동시에 실행
-      await Promise.all([
+      const results = await Promise.all([
         weatherTask,
         airTask,
         forecastTask,
       ]);
+
+      // 세 가지 데이터가 모두 정상적으로 불러와진 경우에만 갱신
+      if (results.every(result => result === true)) {
+        setLastUpdated(new Date());
+      }
 
     } catch (error) {
 
@@ -319,6 +341,8 @@ getKoreanLocationName(latitude, longitude)
 
     loading,
     refreshing,
+
+    lastUpdated,
 
     loadData,
   };
