@@ -10,6 +10,7 @@ import {
   Easing,
   PanResponder,
 } from 'react-native';
+import { useTheme } from '../context/ThemeContext';
 
 import {
   createBottomTabNavigator,
@@ -31,13 +32,6 @@ import LocationScreen from '../screens/LocationScreen';
 
 const Tab = createBottomTabNavigator();
 
-const COLORS = {
-  background: '#081A33',
-  card: '#112E50',
-  primary: '#63B8FF',
-  inactive: '#89A8C6',
-  line: 'rgba(190, 220, 247, 0.12)',
-};
 
 const TAB_ICONS = {
   홈: 'weather-partly-cloudy',
@@ -55,6 +49,8 @@ function SlideScreen({ children }) {
   const isFocused = useIsFocused();
   const route = useRoute();
   const navigation = useNavigation();
+  const { theme } = useTheme();
+const colors = theme.colors;
 
   const translateX = useRef(
     new Animated.Value(0)
@@ -150,7 +146,7 @@ function SlideScreen({ children }) {
       {...panResponder.panHandlers}
       style={{
         flex: 1,
-        backgroundColor: COLORS.background,
+        backgroundColor: colors.background,
         transform: [
           { translateX },
         ],
@@ -178,31 +174,39 @@ const StyleScreenWithSlide = withSlide(StyleScreen);
 const LocationScreenWithSlide = withSlide(LocationScreen);
 
 export default function BottomTabNavigator() {
+   const { theme } = useTheme();
+  const colors = theme.colors;
+
+  const activeTintColor =
+    theme.mode === 'light'
+      ? colors.primaryStrong
+      : colors.primary;
+
   return (
     <Tab.Navigator
       initialRouteName="홈"
 
       sceneContainerStyle={{
-        backgroundColor: COLORS.background,
-      }}
+  backgroundColor: colors.background,
+}}
 
       screenOptions={({ route }) => ({
         headerShown: false,
 
         tabBarHideOnKeyboard: true,
 
-        tabBarActiveTintColor: COLORS.primary,
-        tabBarInactiveTintColor: COLORS.inactive,
+       tabBarActiveTintColor: activeTintColor,
+tabBarInactiveTintColor: colors.textSecondary,
 
-        tabBarStyle: {
-          height: 50,
-          paddingTop: 8,
-          paddingBottom: 8,
-          backgroundColor: COLORS.card,
-          borderTopColor: COLORS.line,
-          borderTopWidth: 1,
-          elevation: 0,
-        },
+tabBarStyle: {
+  height: 50,
+  paddingTop: 8,
+  paddingBottom: 8,
+  backgroundColor: colors.card,
+  borderTopColor: colors.line,
+  borderTopWidth: 1,
+  elevation: 0,
+},
 
         tabBarLabelStyle: {
           fontSize: 11,

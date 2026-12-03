@@ -8,7 +8,8 @@ import {
 
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 
-import styles from '../styles';
+import { useTheme } from '../context/ThemeContext';
+import useAppStyles from '../hooks/useAppStyles';
 
 import {
   getForecastTime,
@@ -21,6 +22,14 @@ export default function HourlyForecast({
   timezoneOffset,
   forecastError,
 }) {
+
+const styles = useAppStyles();
+const { theme } = useTheme();
+const iconColor =
+  theme.colors.primaryText ||
+  theme.colors.primaryStrong ||
+  theme.colors.primary;
+
   return (
     <View style={styles.forecastContainer}>
 

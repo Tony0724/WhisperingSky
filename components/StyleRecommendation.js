@@ -1,3 +1,4 @@
+
 import React from 'react';
 
 import {
@@ -10,7 +11,8 @@ import {
 
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 
-import styles from '../styles';
+import useAppStyles from '../hooks/useAppStyles';
+import { useTheme } from '../context/ThemeContext';
 
 import { formatNumber } from '../utils/weatherUtils';
 
@@ -23,6 +25,15 @@ export default function StyleRecommendation({
   styledOutfit,
   timePeriodOutfits,
 }) {
+
+  const styles = useAppStyles();
+  const { theme } = useTheme();
+
+  const iconColor =
+    theme.colors.primaryText ||
+    theme.colors.primaryStrong ||
+    theme.colors.primary;
+
   return (
     <View style={styles.styleRecommendationContainer}>
       <View style={styles.styleRecommendationCard}>
@@ -55,10 +66,19 @@ export default function StyleRecommendation({
                 <MaterialCommunityIcons
                   name={style.icon}
                   size={23}
-                  color="white"
+                  color={selected ? 'white' : iconColor}
                 />
 
-                <Text style={styles.styleOptionText}>
+                <Text
+                  style={[
+                    styles.styleOptionText,
+                    {
+                      color: selected
+                        ? 'white'
+                        : theme.colors.text,
+                    },
+                  ]}
+                >
                   {style.name}
                 </Text>
 
@@ -142,7 +162,7 @@ export default function StyleRecommendation({
                 <MaterialCommunityIcons
                   name={item.icon}
                   size={25}
-                  color="white"
+                  color={iconColor}
                 />
 
                 <View style={styles.outfitDetailTextContainer}>
@@ -162,7 +182,7 @@ export default function StyleRecommendation({
                 <MaterialCommunityIcons
                   name="bag-personal"
                   size={21}
-                  color="white"
+                  color={iconColor}
                 />
 
                 <Text style={styles.outfitAccessoryText}>
@@ -193,7 +213,7 @@ export default function StyleRecommendation({
                   <MaterialCommunityIcons
                     name={period.icon}
                     size={23}
-                    color="white"
+                    color={iconColor}
                   />
 
                   <Text style={styles.timeOutfitTitle}>

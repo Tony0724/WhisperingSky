@@ -1,3 +1,4 @@
+
 import React from 'react';
 import {
   ScrollView,
@@ -5,7 +6,8 @@ import {
   View,
 } from 'react-native';
 
-import styles from '../styles';
+import useAppStyles from '../hooks/useAppStyles';
+import { useTheme } from '../context/ThemeContext';
 
 import {
   calculateCurrentActivityIndexes,
@@ -23,13 +25,12 @@ import { useWeatherContext } from '../context/WeatherContext';
 
 import ActivityIndex from '../components/ActivityIndex';
 
-const getScoreColor = (score) => {
-  if (score >= 90) return '#65D6A2';
-  if (score >= 80) return '#A5D878';
-  if (score >= 70) return '#F2CF70';
-  if (score >= 60) return '#F29B68';
+const getScoreColor = (score, colors) => {
+  if (score >= 80) return colors.success;
+  if (score >= 70) return colors.warning;
+  if (score >= 60) return '#D97736';
 
-  return '#F07878';
+  return colors.danger;
 };
 
 function BestActivityCard({
@@ -37,14 +38,29 @@ function BestActivityCard({
   recommendations,
   title = '오늘의 최적 활동',
   description = '오늘 가장 적합한 야외 활동과 시간을 알려드려요.',
+  accentColor,
 }) {
+  const styles = useAppStyles();
+  const { theme } = useTheme();
+  const colors = theme.colors;
+
   if (!recommendation) return null;
 
   return (
     <View style={styles.activityContainer}>
       <View style={styles.activityCard}>
-        <Text style={styles.activityTitle}>{title}</Text>
-<Text style={styles.activitySubtitle}>{description}</Text>
+        <Text
+          style={[
+            styles.activityTitle,
+            { color: accentColor },
+          ]}
+        >
+          {title}
+        </Text>
+
+        <Text style={styles.activitySubtitle}>
+          {description}
+        </Text>
 
         {recommendation.isRecommended ? (
           <View
@@ -55,7 +71,7 @@ function BestActivityCard({
           >
             <Text
               style={{
-                color: '#F5FAFF',
+                color: accentColor,
                 fontSize: 24,
                 fontWeight: '800',
               }}
@@ -65,7 +81,7 @@ function BestActivityCard({
 
             <Text
               style={{
-                color: '#63B8FF',
+                color: accentColor,
                 fontSize: 25,
                 fontWeight: '800',
                 marginTop: 8,
@@ -76,21 +92,22 @@ function BestActivityCard({
 
             <Text
               style={{
-                color: getScoreColor(recommendation.score),
+                color: getScoreColor(recommendation.score, colors),
                 fontSize: 36,
                 fontWeight: '800',
                 marginTop: 12,
               }}
             >
               {recommendation.score + ' '}
+
               <Text style={{ fontSize: 20 }}>
-                 /  100
+                / 100
               </Text>
             </Text>
 
             <Text
               style={{
-                color: '#B8CEE3',
+                color: colors.textSecondary,
                 fontSize: 13,
                 marginTop: 8,
               }}
@@ -101,7 +118,7 @@ function BestActivityCard({
         ) : (
           <Text
             style={{
-              color: '#F5FAFF',
+              color: colors.text,
               fontSize: 15,
               fontWeight: '700',
               lineHeight: 23,
@@ -116,13 +133,13 @@ function BestActivityCard({
           style={{
             marginTop: 24,
             borderTopWidth: 1,
-            borderTopColor: 'rgba(190, 220, 247, 0.12)',
+            borderTopColor: colors.line,
             paddingTop: 18,
           }}
         >
           <Text
             style={{
-              color: '#F5FAFF',
+              color: accentColor,
               fontSize: 16,
               fontWeight: '800',
               marginBottom: 12,
@@ -140,13 +157,13 @@ function BestActivityCard({
                 justifyContent: 'space-between',
                 paddingVertical: 12,
                 borderBottomWidth: 1,
-                borderBottomColor: 'rgba(190, 220, 247, 0.08)',
+                borderBottomColor: colors.line,
               }}
             >
               <View>
                 <Text
                   style={{
-                    color: '#F5FAFF',
+                    color: colors.text,
                     fontSize: 14,
                     fontWeight: '700',
                   }}
@@ -156,7 +173,7 @@ function BestActivityCard({
 
                 <Text
                   style={{
-                    color: '#89A8C6',
+                    color: accentColor,
                     fontSize: 12,
                     marginTop: 4,
                   }}
@@ -167,7 +184,7 @@ function BestActivityCard({
 
               <Text
                 style={{
-                  color: getScoreColor(item.score),
+                  color: getScoreColor(item.score, colors),
                   fontSize: 20,
                   fontWeight: '800',
                 }}
@@ -180,7 +197,7 @@ function BestActivityCard({
 
         <Text
           style={{
-            color: '#89A8C6',
+            color: colors.textMuted,
             fontSize: 11,
             lineHeight: 18,
             marginTop: 15,
@@ -202,6 +219,10 @@ export default function ActivityScreen() {
     weatherError,
     locationError,
   } = useWeatherContext();
+
+  const styles = useAppStyles();
+  const { theme } = useTheme();
+  const colors = theme.colors;
 
   const currentActivityIndexes =
     calculateCurrentActivityIndexes(
@@ -225,66 +246,70 @@ export default function ActivityScreen() {
     weatherData
   );
 
-  const tomorrowRecommendations = getTomorrowBestActivityTimes(
-  hourlyActivityIndexes,
-  weatherData
-);
+  const tomorrowRecommendations =
+    getTomorrowBestActivityTimes(
+      hourlyActivityIndexes,
+      weatherData
+    );
 
-const tomorrowBestActivity = getTomorrowBestActivity(
-  hourlyActivityIndexes,
-  weatherData
-);
+  const tomorrowBestActivity =
+    getTomorrowBestActivity(
+      hourlyActivityIndexes,
+      weatherData
+    );
 
   return (
-   <ScrollView
-  style={styles.container}
-  contentContainer={styles.contentContainer}
->
-  <View style={{ paddingBottom: 40 }}>
-    <Text style={styles.CityCurrentStyle}>
-      WEATHER ACTIVITY
-    </Text>
-
-    <Text style={styles.CityTextStyle}>
-      활동 지수
-    </Text>
-
-    {locationError ? (
-      <Text style={styles.errorText}>
-        {locationError}
-      </Text>
-    ) : null}
-
-    {weatherData ? (
-      <>
-        <BestActivityCard
-  recommendation={bestActivity}
-  recommendations={recommendations}
-  title="오늘의 최적 활동"
-  description="오늘 가장 적합한 야외 활동과 시간을 알려드려요."
-/>
-
-<BestActivityCard
-  recommendation={tomorrowBestActivity}
-  recommendations={tomorrowRecommendations}
-  title="내일의 최적 활동"
-  description="내일 날씨를 바탕으로 가장 적합한 활동 시간을 추천해요."
-/>
-
-        <ActivityIndex
-          weatherData={weatherData}
-          currentActivityIndexes={currentActivityIndexes}
-          hourlyActivityIndexes={hourlyActivityIndexes}
-        />
-      </>
-    ) : (
-      <View style={styles.messageContainer}>
-        <Text style={styles.errorText}>
-          {weatherError || '날씨 정보를 불러오는 중입니다.'}
+    <ScrollView
+      style={styles.container}
+      contentContainerStyle={styles.contentContainer}
+    >
+      <View style={{ paddingBottom: 40 }}>
+        <Text style={styles.CityCurrentStyle}>
+          WEATHER ACTIVITY
         </Text>
+
+        <Text style={styles.CityTextStyle}>
+          활동 지수
+        </Text>
+
+        {locationError ? (
+          <Text style={styles.errorText}>
+            {locationError}
+          </Text>
+        ) : null}
+
+        {weatherData ? (
+          <>
+            <BestActivityCard
+              recommendation={bestActivity}
+              recommendations={recommendations}
+              title="오늘의 최적 활동"
+              description="오늘 가장 적합한 야외 활동과 시간을 알려드려요."
+              accentColor={colors.primaryText || colors.primaryStrong}
+            />
+
+            <BestActivityCard
+              recommendation={tomorrowBestActivity}
+              recommendations={tomorrowRecommendations}
+              title="내일의 최적 활동"
+              description="내일 날씨를 바탕으로 가장 적합한 활동 시간을 추천해요."
+              accentColor={colors.success}
+            />
+
+            <ActivityIndex
+              weatherData={weatherData}
+              currentActivityIndexes={currentActivityIndexes}
+              hourlyActivityIndexes={hourlyActivityIndexes}
+            />
+          </>
+        ) : (
+          <View style={styles.messageContainer}>
+            <Text style={styles.errorText}>
+              {weatherError || '날씨 정보를 불러오는 중입니다.'}
+            </Text>
+          </View>
+        )}
       </View>
-    )}
-  </View>
-</ScrollView>
+    </ScrollView>
   );
 }

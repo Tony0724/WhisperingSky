@@ -7,13 +7,22 @@ import {
 
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 
-import styles from '../styles';
+import useAppStyles from '../hooks/useAppStyles';
 
 import { formatNumber } from '../utils/weatherUtils';
+import { useTheme } from '../context/ThemeContext';
 
 export default function ClothingRecommendation({
   clothingRecommendation,
 }) {
+
+const styles = useAppStyles();
+const { theme } = useTheme();
+const iconColor =
+  theme.colors.primaryText ||
+  theme.colors.primaryStrong ||
+  theme.colors.primary;
+
   if (!clothingRecommendation) return null;
 
   return (
@@ -23,7 +32,7 @@ export default function ClothingRecommendation({
           <MaterialCommunityIcons
             name="hanger"
             size={27}
-            color="white"
+            color={iconColor}
           />
 
           <Text style={styles.clothingTitle}>
@@ -65,7 +74,7 @@ export default function ClothingRecommendation({
           <MaterialCommunityIcons
             name="tshirt-crew"
             size={28}
-            color="white"
+            color={iconColor}
           />
 
           <View style={styles.clothingTextContainer}>
@@ -84,7 +93,7 @@ export default function ClothingRecommendation({
           <MaterialCommunityIcons
             name="human-male"
             size={28}
-            color="white"
+            color={iconColor}
           />
 
           <View style={styles.clothingTextContainer}>
@@ -103,7 +112,7 @@ export default function ClothingRecommendation({
           <MaterialCommunityIcons
             name="coat-rack"
             size={28}
-            color="white"
+            color={iconColor}
           />
 
           <View style={styles.clothingTextContainer}>
@@ -123,7 +132,7 @@ export default function ClothingRecommendation({
             <MaterialCommunityIcons
               name="bag-personal"
               size={23}
-              color="white"
+              color={iconColor}
             />
 
             <Text style={styles.preparationTitle}>
@@ -154,7 +163,7 @@ export default function ClothingRecommendation({
           <MaterialCommunityIcons
             name="weather-rainy"
             size={21}
-            color="white"
+            color={iconColor}
           />
 
           <Text style={styles.clothingRainText}>

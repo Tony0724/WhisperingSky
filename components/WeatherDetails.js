@@ -8,8 +8,8 @@ import {
   Feather,
 } from '@expo/vector-icons';
 
-import styles from '../styles';
-
+import useAppStyles from '../hooks/useAppStyles';
+import { useTheme } from '../context/ThemeContext';
 import { formatNumber } from '../utils/weatherUtils';
 
 export default function WeatherDetails({
@@ -17,6 +17,14 @@ export default function WeatherDetails({
   sunriseTime,
   sunsetTime,
 }) {
+
+const styles = useAppStyles();
+
+const { theme } = useTheme();
+const iconColor =
+  theme.colors.primaryText ||
+  theme.colors.primaryStrong ||
+  theme.colors.primary;
   if (!weatherData) return null;
 
   return (
@@ -33,7 +41,7 @@ export default function WeatherDetails({
               <FontAwesome5
                 name="temperature-high"
                 size={21}
-                color="white"
+                color={iconColor}
               />
 
               <Text style={styles.weatherDetailLabel}>
@@ -52,7 +60,7 @@ export default function WeatherDetails({
               <MaterialCommunityIcons
                 name="air-humidifier"
                 size={23}
-                color="white"
+                color={iconColor}
               />
 
               <Text style={styles.weatherDetailLabel}>
@@ -71,7 +79,7 @@ export default function WeatherDetails({
               <Feather
                 name="sunrise"
                 size={23}
-                color="white"
+                color={iconColor}
               />
 
               <Text style={styles.weatherDetailLabel}>
@@ -90,7 +98,7 @@ export default function WeatherDetails({
               <Feather
                 name="sunset"
                 size={23}
-                color="white"
+                color={iconColor}
               />
 
               <Text style={styles.weatherDetailLabel}>
@@ -109,7 +117,7 @@ export default function WeatherDetails({
               <Feather
                 name="wind"
                 size={23}
-                color="white"
+                color={iconColor}
               />
 
               <Text style={styles.weatherDetailLabel}>
@@ -128,7 +136,7 @@ export default function WeatherDetails({
               <MaterialCommunityIcons
                 name="weather-cloudy-arrow-right"
                 size={23}
-                color="white"
+                color={iconColor}
               />
 
               <Text style={styles.weatherDetailLabel}>
@@ -147,7 +155,7 @@ export default function WeatherDetails({
               <MaterialCommunityIcons
                 name="weather-fog"
                 size={23}
-                color="white"
+                color={iconColor}
               />
 
               <Text style={styles.weatherDetailLabel}>
@@ -166,7 +174,7 @@ export default function WeatherDetails({
               <MaterialCommunityIcons
                 name="arrow-collapse-down"
                 size={23}
-                color="white"
+                color={iconColor}
               />
 
               <Text style={styles.weatherDetailLabel}>

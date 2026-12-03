@@ -5,7 +5,8 @@ import {
   View,
 } from 'react-native';
 
-import styles from '../styles';
+import useAppStyles from '../hooks/useAppStyles';
+import { useTheme } from '../context/ThemeContext';
 
 import {
   formatNumber,
@@ -19,6 +20,13 @@ export default function DailyForecast({
   tomorrowKey,
   forecastError,
 }) {
+
+  const styles = useAppStyles();
+const { theme } = useTheme();
+const iconColor =
+  theme.colors.primaryText ||
+  theme.colors.primaryStrong ||
+  theme.colors.primary;
   return (
     <View style={styles.forecastContainer}>
       <View style={styles.forecastCard}>

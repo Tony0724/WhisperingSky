@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
 
-import styles from '../styles';
+import useAppStyles from '../hooks/useAppStyles';
 
 import {
   getClothingRecommendation,
@@ -24,6 +24,7 @@ export default function StyleScreen() {
   } = useWeatherContext();
 
   const [selectedStyle, setSelectedStyle] = useState('casual');
+  const styles = useAppStyles();
 
   // 현재 날씨를 기준으로 기본 코디 추천
   const clothingRecommendation = getClothingRecommendation(

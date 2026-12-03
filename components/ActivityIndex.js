@@ -1,3 +1,4 @@
+
 import React, { useState } from 'react';
 
 import {
@@ -8,8 +9,9 @@ import {
 } from 'react-native';
 
 import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { useTheme } from '../context/ThemeContext';
 
-import styles from '../styles';
+import useAppStyles from '../hooks/useAppStyles';
 
 const ACTIVITY_LIST = [
   { id: 'running', name: '달리기', icon: 'run' },
@@ -33,6 +35,14 @@ export default function ActivityIndex({
   hourlyActivityIndexes,
 }) {
   const [selectedActivity, setSelectedActivity] = useState('running');
+
+  const styles = useAppStyles();
+  const { theme } = useTheme();
+
+  const iconColor =
+    theme.colors.primaryText ||
+    theme.colors.primaryStrong ||
+    theme.colors.primary;
 
   if (!weatherData) return null;
 
@@ -66,7 +76,7 @@ export default function ActivityIndex({
                     <MaterialCommunityIcons
                       name={activity.icon}
                       size={22}
-                      color="white"
+                      color={iconColor}
                     />
                   </View>
 
@@ -162,10 +172,19 @@ export default function ActivityIndex({
                   <MaterialCommunityIcons
                     name={activity.icon}
                     size={20}
-                    color="white"
+                    color={selected ? 'white' : iconColor}
                   />
 
-                  <Text style={styles.styleOptionText}>
+                  <Text
+                    style={[
+                      styles.styleOptionText,
+                      {
+                        color: selected
+                          ? 'white'
+                          : theme.colors.text,
+                      },
+                    ]}
+                  >
                     {activity.name}
                   </Text>
 

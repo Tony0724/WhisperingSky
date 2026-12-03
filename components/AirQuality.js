@@ -6,8 +6,9 @@ import {
 } from 'react-native';
 
 import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { useTheme } from '../context/ThemeContext';
 
-import styles from '../styles';
+import useAppStyles from '../hooks/useAppStyles';
 
 import {
   formatNumber,
@@ -24,6 +25,14 @@ export default function AirQuality({
   loading,
   locationError,
 }) {
+
+const styles = useAppStyles();
+const { theme } = useTheme();
+const iconColor =
+  theme.colors.primaryText ||
+  theme.colors.primaryStrong ||
+  theme.colors.primary;
+
   return (
     <View style={styles.airContainer}>
       <View style={styles.airCard}>
@@ -40,7 +49,7 @@ export default function AirQuality({
                 <MaterialCommunityIcons
                   name="blur"
                   size={28}
-                  color="white"
+                  color={iconColor}
                 />
 
                 <Text style={styles.airLabel}>
@@ -65,7 +74,7 @@ export default function AirQuality({
                 <MaterialCommunityIcons
                   name="weather-fog"
                   size={28}
-                  color="white"
+                  color={iconColor}
                 />
 
                 <Text style={styles.airLabel}>

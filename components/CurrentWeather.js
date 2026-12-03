@@ -5,14 +5,22 @@ import {
   View,
 } from 'react-native';
 
-import styles from '../styles';
+import useAppStyles from '../hooks/useAppStyles';
 
 import { formatNumber } from '../utils/weatherUtils';
+import { useTheme } from '../context/ThemeContext';
 
 
 export default function CurrentWeather({
   weatherData,
 }) {
+
+  const styles = useAppStyles();
+const { theme } = useTheme();
+const iconColor =
+  theme.colors.primaryText ||
+  theme.colors.primaryStrong ||
+  theme.colors.primary;
   if (!weatherData) return null;
 
   return (

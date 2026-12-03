@@ -16,7 +16,8 @@ import {
 
 import { WebView } from 'react-native-webview';
 
-import styles from '../styles';
+import { useTheme } from '../context/ThemeContext';
+import useAppStyles from '../hooks/useAppStyles';
 
 import { useWeatherContext } from '../context/WeatherContext';
 
@@ -38,7 +39,7 @@ const DEFAULT_MAP_REGION = {
 
 
 // OpenStreetMap + Leaflet 지도
-const createMapHTML = (latitude, longitude) => `
+const createMapHTML = (latitude, longitude, backgroundColor) => `
 <!DOCTYPE html>
 <html>
 <head>
@@ -62,7 +63,7 @@ const createMapHTML = (latitude, longitude) => `
       height: 100%;
       margin: 0;
       padding: 0;
-      background: #0B2038;
+      background: ${backgroundColor};
     }
 
     .leaflet-control-attribution {
@@ -159,6 +160,16 @@ export default function LocationScreen() {
   );
 
 
+  const styles = useAppStyles();
+  const { theme } = useTheme();
+  const colors = theme.colors;
+
+  const selectedBackground =
+    theme.mode === 'light'
+      ? 'rgba(40, 127, 189, 0.10)'
+      : 'rgba(99, 184, 255, 0.12)';
+
+
   const currentTemperature = currentWeather?.main?.temp;
 
   const currentDescription =
@@ -201,21 +212,21 @@ export default function LocationScreen() {
   };
 
 
- // 지역 저장 공통 함수
-const handleAddLocation = async (location) => {
-  const result = await addLocation(location);
+  // 지역 저장 공통 함수
+  const handleAddLocation = async (location) => {
+    const result = await addLocation(location);
 
-  if (result.success) {
-    Alert.alert('지역 저장', result.message);
+    if (result.success) {
+      Alert.alert('지역 저장', result.message);
 
-    setSearchResults([]);
-    setSearchText('');
-    setSelectedLocation(null);
-    setMapVisible(false);
-  } else {
-    Alert.alert('지역 저장', result.message);
-  }
-};
+      setSearchResults([]);
+      setSearchText('');
+      setSelectedLocation(null);
+      setMapVisible(false);
+    } else {
+      Alert.alert('지역 저장', result.message);
+    }
+  };
 
 
   // 지도에서 전달된 중심 좌표 처리
@@ -313,7 +324,7 @@ const handleAddLocation = async (location) => {
 
   // 공통 버튼 스타일
   const buttonStyle = {
-    backgroundColor: '#204A73',
+    backgroundColor: colors.primaryStrong,
     paddingVertical: 13,
     paddingHorizontal: 16,
     borderRadius: 13,
@@ -349,15 +360,15 @@ const handleAddLocation = async (location) => {
             marginTop: 25,
             padding: 20,
             borderRadius: 24,
-            backgroundColor: '#112E50',
+            backgroundColor: colors.card,
             borderWidth: 1,
-            borderColor: 'rgba(185, 220, 250, 0.09)',
+            borderColor: colors.line,
           }}
         >
 
           <Text
             style={{
-              color: '#89A8C6',
+              color: colors.textMuted,
               textAlign: 'center',
               fontSize: 12,
               fontWeight: '700',
@@ -369,7 +380,7 @@ const handleAddLocation = async (location) => {
 
           <Text
             style={{
-              color: '#F5FAFF',
+              color: colors.text,
               textAlign: 'center',
               fontSize: 25,
               fontWeight: '800',
@@ -385,7 +396,7 @@ const handleAddLocation = async (location) => {
 
               <Text
                 style={{
-                  color: '#63B8FF',
+                  color: colors.primaryText || colors.primary,
                   textAlign: 'center',
                   fontSize: 38,
                   fontWeight: '700',
@@ -400,7 +411,7 @@ const handleAddLocation = async (location) => {
 
               <Text
                 style={{
-                  color: '#B8CEE3',
+                  color: colors.textSecondary,
                   textAlign: 'center',
                   fontSize: 14,
                   marginTop: 5,
@@ -422,7 +433,7 @@ const handleAddLocation = async (location) => {
           {locationError ? (
             <Text
               style={{
-                color: '#FFB4A8',
+                color: colors.danger,
                 fontSize: 12,
                 marginTop: 12,
                 lineHeight: 18,
@@ -440,17 +451,18 @@ const handleAddLocation = async (location) => {
               marginTop: 22,
               paddingVertical: 14,
               borderRadius: 15,
-              backgroundColor: '#204A73',
+              backgroundColor: colors.primaryStrong,
               alignItems: 'center',
               justifyContent: 'center',
               flexDirection: 'row',
+              opacity: currentRefreshing ? 0.7 : 1,
             }}
           >
 
             {currentRefreshing ? (
 
               <ActivityIndicator
-                color="#A9D9FF"
+                color={colors.white}
                 size="small"
               />
 
@@ -458,7 +470,7 @@ const handleAddLocation = async (location) => {
 
               <Text
                 style={{
-                  color: '#F5FAFF',
+                  color: colors.white,
                   fontSize: 14,
                   fontWeight: '800',
                 }}
@@ -473,7 +485,7 @@ const handleAddLocation = async (location) => {
 
           <Text
             style={{
-              color: '#89A8C6',
+              color: colors.textMuted,
               fontSize: 11,
               textAlign: 'center',
               marginTop: 12,
@@ -492,9 +504,9 @@ const handleAddLocation = async (location) => {
             marginTop: 22,
             padding: 20,
             borderRadius: 24,
-            backgroundColor: '#112E50',
+            backgroundColor: colors.card,
             borderWidth: 1,
-            borderColor: 'rgba(185, 220, 250, 0.09)',
+            borderColor: colors.line,
           }}
         >
 
@@ -508,7 +520,7 @@ const handleAddLocation = async (location) => {
 
             <Text
               style={{
-                color: '#F5FAFF',
+                color: colors.text,
                 fontSize: 18,
                 fontWeight: '800',
               }}
@@ -519,7 +531,7 @@ const handleAddLocation = async (location) => {
 
             <Text
               style={{
-                color: '#89A8C6',
+                color: colors.textMuted,
                 fontSize: 12,
                 fontWeight: '700',
               }}
@@ -543,17 +555,17 @@ const handleAddLocation = async (location) => {
             <TextInput
               value={searchText}
               onChangeText={(text) => {
-  setSearchText(text);
-  setSelectedLocation(null);
-}}
+                setSearchText(text);
+                setSelectedLocation(null);
+              }}
               placeholder="지역명 검색 (예: 부산 해운대구)"
-              placeholderTextColor="#7895B0"
+              placeholderTextColor={colors.textMuted}
               returnKeyType="search"
               onSubmitEditing={handleSearch}
               style={{
                 flex: 1,
-                backgroundColor: '#193D61',
-                color: '#F5FAFF',
+                backgroundColor: colors.cardSecondary,
+                color: colors.text,
                 paddingHorizontal: 14,
                 paddingVertical: 12,
                 borderRadius: 12,
@@ -568,13 +580,14 @@ const handleAddLocation = async (location) => {
               style={{
                 ...buttonStyle,
                 minWidth: 65,
+                opacity: searching ? 0.7 : 1,
               }}
             >
 
               {searching ? (
 
                 <ActivityIndicator
-                  color="#FFFFFF"
+                  color={colors.white}
                   size="small"
                 />
 
@@ -582,7 +595,7 @@ const handleAddLocation = async (location) => {
 
                 <Text
                   style={{
-                    color: '#FFFFFF',
+                    color: colors.white,
                     fontWeight: '800',
                     fontSize: 13,
                   }}
@@ -598,181 +611,187 @@ const handleAddLocation = async (location) => {
 
 
 
-         {/* 검색 결과 */}
-{searchResults.length > 0 && (
-  <View
-    style={{
-      marginTop: 12,
-      backgroundColor: '#193D61',
-      borderRadius: 14,
-      padding: 8,
-    }}
-  >
-    <Text
-      style={{
-        color: '#89A8C6',
-        fontSize: 11,
-        margin: 8,
-        fontWeight: '700',
-      }}
-    >
-      검색 결과
-    </Text>
-
-    {searchResults.map((item, index) => {
-      const isSelected = selectedLocation?.id === item.id;
-
-      return (
-        <Pressable
-          key={item.id}
-          onPress={() => setSelectedLocation(item)}
-          style={{
-            paddingVertical: 13,
-            paddingHorizontal: 10,
-            borderTopWidth: index === 0 ? 0 : 1,
-            borderTopColor: 'rgba(185,220,250,0.12)',
-            backgroundColor: isSelected
-              ? 'rgba(99,184,255,0.12)'
-              : 'transparent',
-            borderRadius: 9,
-          }}
-        >
-          <View
-            style={{
-              flexDirection: 'row',
-              justifyContent: 'space-between',
-              alignItems: 'center',
-            }}
-          >
-            <View style={{ flex: 1 }}>
+          {/* 검색 결과 */}
+          {searchResults.length > 0 && (
+            <View
+              style={{
+                marginTop: 12,
+                backgroundColor: colors.cardSecondary,
+                borderRadius: 14,
+                padding: 8,
+              }}
+            >
               <Text
                 style={{
-                  color: '#F5FAFF',
-                  fontSize: 14,
+                  color: colors.textMuted,
+                  fontSize: 11,
+                  margin: 8,
                   fontWeight: '700',
                 }}
               >
-                {item.name}
+                검색 결과
               </Text>
 
-              <Text
-                numberOfLines={2}
-                style={{
-                  color: '#89A8C6',
-                  fontSize: 10,
-                  marginTop: 4,
-                }}
-              >
-                {item.detail}
-              </Text>
+              {searchResults.map((item, index) => {
+                const isSelected = selectedLocation?.id === item.id;
+
+                return (
+                  <Pressable
+                    key={item.id}
+                    onPress={() => setSelectedLocation(item)}
+                    style={{
+                      paddingVertical: 13,
+                      paddingHorizontal: 10,
+                      borderTopWidth: index === 0 ? 0 : 1,
+                      borderTopColor: colors.line,
+                      backgroundColor: isSelected
+                        ? selectedBackground
+                        : 'transparent',
+                      borderRadius: 9,
+                    }}
+                  >
+                    <View
+                      style={{
+                        flexDirection: 'row',
+                        justifyContent: 'space-between',
+                        alignItems: 'center',
+                      }}
+                    >
+                      <View style={{ flex: 1 }}>
+                        <Text
+                          style={{
+                            color: colors.text,
+                            fontSize: 14,
+                            fontWeight: '700',
+                          }}
+                        >
+                          {item.name}
+                        </Text>
+
+                        <Text
+                          numberOfLines={2}
+                          style={{
+                            color: colors.textMuted,
+                            fontSize: 10,
+                            marginTop: 4,
+                          }}
+                        >
+                          {item.detail}
+                        </Text>
+                      </View>
+
+                      <Text
+                        style={{
+                          color: isSelected
+                            ? (colors.primaryText || colors.primary)
+                            : colors.textMuted,
+                          fontSize: 17,
+                          fontWeight: '800',
+                          marginLeft: 10,
+                        }}
+                      >
+                        {isSelected ? '✓' : '›'}
+                      </Text>
+                    </View>
+                  </Pressable>
+                );
+              })}
+
+
+              {/* 선택된 지역 */}
+              {selectedLocation && (
+                <View
+                  style={{
+                    marginTop: 10,
+                    padding: 13,
+                    borderRadius: 12,
+                    backgroundColor: colors.card,
+                    borderWidth: 1,
+                    borderColor: colors.primary,
+                  }}
+                >
+                  <View
+                    style={{
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                    }}
+                  >
+                    <View style={{ flex: 1 }}>
+                      <Text
+                        style={{
+                          color: colors.textMuted,
+                          fontSize: 10,
+                          fontWeight: '700',
+                        }}
+                      >
+                        선택한 지역
+                      </Text>
+
+                      <Text
+                        style={{
+                          color: colors.text,
+                          fontSize: 14,
+                          fontWeight: '800',
+                          marginTop: 5,
+                        }}
+                      >
+                        {selectedLocation.name}
+                      </Text>
+                    </View>
+
+
+                    {/* 선택 취소 */}
+                    <Pressable
+                      onPress={() => setSelectedLocation(null)}
+                      hitSlop={10}
+                      style={{
+                        width: 30,
+                        height: 30,
+                        borderRadius: 15,
+                        backgroundColor: colors.cardElevated,
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                      }}
+                    >
+                      <Text
+                        style={{
+                          color: colors.danger,
+                          fontSize: 19,
+                          fontWeight: '700',
+                        }}
+                      >
+                        ×
+                      </Text>
+                    </Pressable>
+                  </View>
+
+
+                  {/* 저장 버튼 */}
+                  <Pressable
+                    onPress={() => handleAddLocation(selectedLocation)}
+                    style={{
+                      marginTop: 13,
+                      paddingVertical: 13,
+                      borderRadius: 11,
+                      backgroundColor: colors.primaryStrong,
+                      alignItems: 'center',
+                    }}
+                  >
+                    <Text
+                      style={{
+                        color: colors.white,
+                        fontSize: 13,
+                        fontWeight: '800',
+                      }}
+                    >
+                      이 지역 저장
+                    </Text>
+                  </Pressable>
+                </View>
+              )}
             </View>
+          )}
 
-            <Text
-              style={{
-                color: isSelected ? '#63B8FF' : '#89A8C6',
-                fontSize: 17,
-                fontWeight: '800',
-                marginLeft: 10,
-              }}
-            >
-              {isSelected ? '✓' : '›'}
-            </Text>
-          </View>
-        </Pressable>
-      );
-    })}
-
-    {/* 선택된 지역 */}
-    {selectedLocation && (
-      <View
-        style={{
-          marginTop: 10,
-          padding: 13,
-          borderRadius: 12,
-          backgroundColor: '#112E50',
-          borderWidth: 1,
-          borderColor: 'rgba(99,184,255,0.35)',
-        }}
-      >
-        <View
-          style={{
-            flexDirection: 'row',
-            alignItems: 'center',
-          }}
-        >
-          <View style={{ flex: 1 }}>
-            <Text
-              style={{
-                color: '#89A8C6',
-                fontSize: 10,
-                fontWeight: '700',
-              }}
-            >
-              선택한 지역
-            </Text>
-
-            <Text
-              style={{
-                color: '#F5FAFF',
-                fontSize: 14,
-                fontWeight: '800',
-                marginTop: 5,
-              }}
-            >
-              {selectedLocation.name}
-            </Text>
-          </View>
-
-          {/* 선택 취소 */}
-          <Pressable
-            onPress={() => setSelectedLocation(null)}
-            hitSlop={10}
-            style={{
-              width: 30,
-              height: 30,
-              borderRadius: 15,
-              backgroundColor: '#204A73',
-              alignItems: 'center',
-              justifyContent: 'center',
-            }}
-          >
-            <Text
-              style={{
-                color: '#FFB4A8',
-                fontSize: 19,
-                fontWeight: '700',
-              }}
-            >
-              ×
-            </Text>
-          </Pressable>
-        </View>
-
-        {/* 저장 버튼 */}
-        <Pressable
-          onPress={() => handleAddLocation(selectedLocation)}
-          style={{
-            marginTop: 13,
-            paddingVertical: 13,
-            borderRadius: 11,
-            backgroundColor: '#2877B8',
-            alignItems: 'center',
-          }}
-        >
-          <Text
-            style={{
-              color: '#FFFFFF',
-              fontSize: 13,
-              fontWeight: '800',
-            }}
-          >
-            이 지역 저장
-          </Text>
-        </Pressable>
-      </View>
-    )}
-  </View>
-)}
 
 
           {/* 지도에서 추가 */}
@@ -786,7 +805,7 @@ const handleAddLocation = async (location) => {
               paddingVertical: 14,
               borderRadius: 13,
               borderWidth: 1,
-              borderColor: '#477BA8',
+              borderColor: colors.primary,
               alignItems: 'center',
               justifyContent: 'center',
               flexDirection: 'row',
@@ -796,7 +815,7 @@ const handleAddLocation = async (location) => {
 
             <Text
               style={{
-                color: '#A9D9FF',
+                color: colors.primaryText || colors.primary,
                 fontSize: 14,
                 fontWeight: '800',
               }}
@@ -814,7 +833,7 @@ const handleAddLocation = async (location) => {
             {loading ? (
 
               <ActivityIndicator
-                color="#A9D9FF"
+                color={colors.primary}
                 size="large"
               />
 
@@ -829,7 +848,7 @@ const handleAddLocation = async (location) => {
 
                 <Text
                   style={{
-                    color: '#89A8C6',
+                    color: colors.textMuted,
                     fontSize: 13,
                     textAlign: 'center',
                     lineHeight: 22,
@@ -860,7 +879,7 @@ const handleAddLocation = async (location) => {
                   <View
                     key={location.id}
                     style={{
-                      backgroundColor: '#193D61',
+                      backgroundColor: colors.cardSecondary,
                       borderRadius: 16,
                       padding: 15,
                       marginBottom: 11,
@@ -879,7 +898,7 @@ const handleAddLocation = async (location) => {
 
                         <Text
                           style={{
-                            color: '#F5FAFF',
+                            color: colors.text,
                             fontSize: 15,
                             fontWeight: '800',
                           }}
@@ -890,7 +909,7 @@ const handleAddLocation = async (location) => {
 
                         <Text
                           style={{
-                            color: '#89A8C6',
+                            color: colors.textMuted,
                             fontSize: 11,
                             marginTop: 5,
                           }}
@@ -906,7 +925,7 @@ const handleAddLocation = async (location) => {
 
                       <Text
                         style={{
-                          color: '#63B8FF',
+                          color: colors.primaryText || colors.primary,
                           fontSize: 27,
                           fontWeight: '800',
                           marginHorizontal: 10,
@@ -930,7 +949,7 @@ const handleAddLocation = async (location) => {
 
                         <Text
                           style={{
-                            color: '#FFB4A8',
+                            color: colors.danger,
                             fontSize: 18,
                             fontWeight: '700',
                           }}
@@ -947,7 +966,7 @@ const handleAddLocation = async (location) => {
 
                       <Text
                         style={{
-                          color: '#FFB4A8',
+                          color: colors.danger,
                           fontSize: 11,
                           marginTop: 8,
                         }}
@@ -980,13 +999,14 @@ const handleAddLocation = async (location) => {
                 marginTop: 5,
                 flexDirection: 'row',
                 gap: 8,
+                opacity: refreshing ? 0.7 : 1,
               }}
             >
 
               {refreshing ? (
 
                 <ActivityIndicator
-                  color="#A9D9FF"
+                  color={colors.white}
                   size="small"
                 />
 
@@ -994,7 +1014,7 @@ const handleAddLocation = async (location) => {
 
                 <Text
                   style={{
-                    color: '#F5FAFF',
+                    color: colors.white,
                     fontSize: 13,
                     fontWeight: '800',
                   }}
@@ -1024,7 +1044,7 @@ const handleAddLocation = async (location) => {
         <KeyboardAvoidingView
           style={{
             flex: 1,
-            backgroundColor: '#0B2038',
+            backgroundColor: colors.background,
           }}
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         >
@@ -1045,7 +1065,7 @@ const handleAddLocation = async (location) => {
 
               <Text
                 style={{
-                  color: '#F5FAFF',
+                  color: colors.text,
                   fontSize: 19,
                   fontWeight: '800',
                 }}
@@ -1056,7 +1076,7 @@ const handleAddLocation = async (location) => {
 
               <Text
                 style={{
-                  color: '#89A8C6',
+                  color: colors.textMuted,
                   fontSize: 11,
                   marginTop: 5,
                 }}
@@ -1074,7 +1094,7 @@ const handleAddLocation = async (location) => {
 
               <Text
                 style={{
-                  color: '#A9D9FF',
+                  color: colors.primaryText || colors.primary,
                   fontSize: 25,
                 }}
               >
@@ -1093,13 +1113,14 @@ const handleAddLocation = async (location) => {
             <WebView
               style={{
                 flex: 1,
-                backgroundColor: '#0B2038',
+                backgroundColor: colors.background,
               }}
               originWhitelist={['*']}
               source={{
                 html: createMapHTML(
                   mapRegion.latitude,
-                  mapRegion.longitude
+                  mapRegion.longitude,
+                  colors.background
                 ),
               }}
               javaScriptEnabled={true}
@@ -1111,21 +1132,21 @@ const handleAddLocation = async (location) => {
                 <View
                   style={{
                     flex: 1,
-                    backgroundColor: '#0B2038',
+                    backgroundColor: colors.background,
                     alignItems: 'center',
                     justifyContent: 'center',
                   }}
                 >
 
                   <ActivityIndicator
-                    color="#63B8FF"
+                    color={colors.primary}
                     size="large"
                   />
 
 
                   <Text
                     style={{
-                      color: '#A9D9FF',
+                      color: colors.primaryText || colors.primary,
                       marginTop: 12,
                       fontSize: 13,
                     }}
@@ -1149,9 +1170,9 @@ const handleAddLocation = async (location) => {
                 width: 18,
                 height: 18,
                 borderRadius: 9,
-                backgroundColor: '#63B8FF',
+                backgroundColor: colors.primary,
                 borderWidth: 3,
-                borderColor: '#FFFFFF',
+                borderColor: colors.white,
                 marginLeft: -9,
                 marginTop: -9,
               }}
@@ -1165,13 +1186,15 @@ const handleAddLocation = async (location) => {
           <View
             style={{
               padding: 18,
-              backgroundColor: '#112E50',
+              backgroundColor: colors.card,
+              borderTopWidth: 1,
+              borderTopColor: colors.line,
             }}
           >
 
             <Text
               style={{
-                color: '#89A8C6',
+                color: colors.textMuted,
                 fontSize: 12,
                 textAlign: 'center',
                 marginBottom: 12,
@@ -1185,22 +1208,23 @@ const handleAddLocation = async (location) => {
               onPress={handleMapSearch}
               disabled={mapSearching}
               style={{
-                backgroundColor: '#2877B8',
+                backgroundColor: colors.primaryStrong,
                 paddingVertical: 16,
                 borderRadius: 14,
                 alignItems: 'center',
+                opacity: mapSearching ? 0.7 : 1,
               }}
             >
 
               {mapSearching ? (
 
-                <ActivityIndicator color="#FFFFFF" />
+                <ActivityIndicator color={colors.white} />
 
               ) : (
 
                 <Text
                   style={{
-                    color: '#FFFFFF',
+                    color: colors.white,
                     fontSize: 15,
                     fontWeight: '800',
                   }}
